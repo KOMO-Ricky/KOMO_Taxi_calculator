@@ -498,7 +498,7 @@ html.scroll-lock{overflow:hidden;}   /* 오버레이(커버/비교표/모달) �
 /* ===== 홈페이지 삽입 모드 (?embed=1) — 바깥쪽 코드는 embed/homepage.js =====
    평소(inline): 문서 전체가 홈페이지 본문에 이어지고 스크롤은 홈페이지가 맡는다.
    입력창이 열린 동안(.ov): 홈페이지가 iframe을 화면 전체로 키운다. 배경은 투명하고,
-   본문을 --vt(홈페이지에서 계산기가 놓인 화면상 위치)만큼 내려 제자리에 있는 것처럼 보이게 하고,
+   본문을 홈페이지에서 계산기가 놓인 화면상 위치(--vt 위, --vl 왼쪽, --vw 폭)에 맞춰 제자리에 있는 것처럼 보이게 하고,
    --vc(홈페이지 헤더 아래쪽 끝) 위로는 잘라 헤더와 겹치지 않게 한다. */
 .embed-note{display:none;}
 body.embed{background:transparent;min-height:0;}
@@ -509,8 +509,8 @@ body.embed .cmp-page{position:relative;inset:auto;background:transparent;overflo
 body.embed.cmp-open #app{display:none;}
 body.embed .toast{position:absolute;top:calc((var(--vh,600) / 2 - var(--vt,0)) * 1px);}
 body.embed.ov .toast{position:fixed;top:50%;}
-body.embed.ov #app,body.embed.ov .cmp-page{top:calc(var(--vt,0) * 1px);clip-path:inset(max(0px,calc((var(--vc,0) - var(--vt,0)) * 1px)) -30px 0 -30px);}
-@media(min-width:768px){body.embed .hd{border-radius:24px;}}
+body.embed.ov #app,body.embed.ov .cmp-page{top:calc(var(--vt,0) * 1px);width:calc(var(--vw,480) * 1px);margin:0 0 0 calc(var(--vl,0) * 1px);clip-path:inset(max(0px,calc((var(--vc,0) - var(--vt,0)) * 1px)) -30px 0 -30px);}
+body.embed .hd,body.embed #cmpHeader .hd{border-radius:24px;}
 </style>
 </head>
 <body class="cover-open">
@@ -2225,6 +2225,8 @@ if(EMBED){
     document.documentElement.style.setProperty('--vt',+v.t||0);
     document.documentElement.style.setProperty('--vh',+v.h||0);
     document.documentElement.style.setProperty('--vc',+v.c||0);
+    document.documentElement.style.setProperty('--vl',+v.l||0);
+    document.documentElement.style.setProperty('--vw',+v.w||480);
     if(embedModalOn)embedOverlay();else setTimeout(function(){if(!embedModalOn)document.body.classList.remove('ov');},150);
   });
   addEventListener('resize',embedOverlay);

@@ -3,7 +3,7 @@
  *
  * 계산기(?embed=1)와 주고받는 메시지
  *   계산기 → 홈페이지  {mtp:{type:'height'|'modal'|'compare'|'scroll'|'top', ...}}
- *   홈페이지 → 계산기  {mtpView:{t:계산기의 화면상 위치, h:화면 높이, c:홈페이지 헤더 아래쪽 끝, f:화면 전체로 키운 iframe 높이(아니면 0)}}
+ *   홈페이지 → 계산기  {mtpView:{t·l·w:계산기의 화면상 위쪽·왼쪽·폭, h:화면 높이, c:홈페이지 헤더 아래쪽 끝, f:화면 전체로 키운 iframe 높이(아니면 0)}}
  *
  * - 평소에는 iframe 높이를 계산기 내용에 맞춰 스크롤바가 하나만 생기고, 아래로 홈페이지 푸터가 이어진다.
  * - 입력창(modal)이 열린 동안에는 iframe을 화면 전체로 키워 일반 팝업처럼 보이게 한다. 계산기 배경은 투명이라 뒤의 홈페이지가 비친다.
@@ -12,12 +12,14 @@
   var ORIGIN = 'https://calculator.licen.co.kr';
   var CALC = ORIGIN + '/?embed=1&utm_source=homepage&utm_medium=referral&utm_campaign=homepage_embed';
   var CSS = [
-    '#mytaxiplan{max-width:480px;min-height:700px;margin:0 auto 72px;border-radius:24px;overflow:hidden;background:#E9EAEE}',
-    '#mytaxiplan iframe{display:block;width:100%;height:700px;border:0;color-scheme:normal}',
+    '#mytaxiplan{max-width:480px;min-height:1400px;margin:0 auto 72px;border-radius:24px;overflow:hidden;background:#E9EAEE}',
+    '#mytaxiplan iframe{display:block;width:100%;height:1400px;border:0;color-scheme:normal}',
     /* 홈페이지 헤더와 상담 버튼(z-index 99990)까지 덮어야 입력창의 저장 버튼이 가려지지 않는다. */
     '#mytaxiplan.mtp-modal iframe{position:fixed;top:0;left:0;width:100%;height:100%!important;z-index:100000}',
     'html.mtp-lock{overflow:hidden}',
-    '@media(max-width:767px){#mytaxiplan{max-width:none;width:var(--mtp-w,100vw);margin:0 0 0 calc(50% - var(--mtp-w,100vw) / 2);border-radius:0}}'
+    /* 홈페이지 좌우 여백 15px 안에 놓되, 화면 폭이 360px보다 좁으면 여백을 줄여 계산기 폭 330px을 확보한다(화면 확대 설정 고객). */
+    '@media(max-width:767px){#mytaxiplan{margin-bottom:40px}}',
+    '@media(max-width:359px){#mytaxiplan{margin:0 max(-15px,calc(50vw - 180px)) 40px}}'
   ].join('\n');
 
   /* 아임웹 편집 화면에서는 편집을 방해하지 않도록 아무것도 하지 않는다. */
@@ -29,11 +31,9 @@
   function sendView() {
     ticking = false;
     /* 휴대폰 키보드가 올라오면 innerHeight가 달라지므로, 전체 화면 전환 여부는 iframe의 실제 높이(f)로 알린다. */
-    var full = host.classList.contains('mtp-modal') ? frame.getBoundingClientRect().height : 0;
-    frame.contentWindow.postMessage({ mtpView: { f: full, t: host.getBoundingClientRect().top, h: window.innerHeight, c: headBottom } }, ORIGIN);
+    var at = host.getBoundingClientRect(), full = host.classList.contains('mtp-modal') ? frame.getBoundingClientRect().height : 0;
+    frame.contentWindow.postMessage({ mtpView: { f: full, t: at.top, l: at.left, w: at.width, h: window.innerHeight, c: headBottom } }, ORIGIN);
   }
-  /* 100vw에는 스크롤바 폭이 들어 있어 좁은 PC 창에서 가로로 넘친다. */
-  function fitWidth() { host.style.setProperty('--mtp-w', root.clientWidth + 'px'); queueView(); }
   function queueView() { if (!ticking) { ticking = true; requestAnimationFrame(sendView); } }
 
   /* 스크롤하면 화면 위에 고정되는 홈페이지 헤더만큼 비워 둔다. */
@@ -71,7 +71,7 @@
     if (m.type === 'height' && m.h > 0) {
       host.style.minHeight = '0';
       host.style.height = frame.style.height = m.h + 'px';
-      fitWidth();
+      queueView();
     } else if (m.type === 'modal') {
       if (m.on) { clearTransforms(); headBottom = visibleHeaderBottom(); }
       host.classList.toggle('mtp-modal', !!m.on);
@@ -102,9 +102,8 @@
     frame.addEventListener('load', sendView);
     window.addEventListener('message', onMessage);
     window.addEventListener('scroll', queueView, { passive: true });
-    window.addEventListener('resize', fitWidth);
+    window.addEventListener('resize', queueView);
     host.appendChild(frame);
-    fitWidth();
   }
 
   init();
