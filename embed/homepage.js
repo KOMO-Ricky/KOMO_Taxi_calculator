@@ -20,6 +20,8 @@
     'html.mtp-lock{overflow:hidden}',
     /* 세로가 짧은 노트북에서는 입력창이 답답해지지 않게 덜 키운다. */
     '@media(min-width:768px){#mytaxiplan{--k:1.2}#mytaxiplan iframe{transform:scale(var(--k));transform-origin:0 0}}',
+    /* 배율로 나눈 크기는 소수점이 버려져 화면 끝에 1px 틈이 생기므로 조금 넘치게 잡는다. */
+    '@media(min-width:768px){#mytaxiplan.mtp-modal iframe{width:calc(100%/var(--k) + 1px);height:calc(100%/var(--k) + 1px)}}',
     '@media(min-width:768px) and (min-height:750px){#mytaxiplan{--k:1.35}}',
     /* 모바일은 안내 문구와의 간격을 92px → 69px로 줄인다(사용자 요청 25%). */
     '@media(max-width:767px){#mytaxiplan{margin-top:-23px;margin-bottom:40px}}',
