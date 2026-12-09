@@ -39,12 +39,16 @@
     var header = document.getElementById('doz_header_wrap');
     return header ? header.offsetHeight : 0;
   }
-  /* 지금 화면에 보이는 헤더의 아래쪽 끝. 스크롤하면 아임웹이 별도의 고정 헤더로 바꾸므로 화면 맨 위에 있는 요소로 찾는다. */
+  /* 지금 화면에 보이는 헤더의 아래쪽 끝. 스크롤하면 아임웹이 별도의 고정 헤더로 바꾸므로 화면 맨 위에 겹친 요소들에서 찾는다. */
   function visibleHeaderBottom() {
     var header = document.getElementById('doz_header_wrap'), bottom = header ? header.getBoundingClientRect().bottom : 0;
-    for (var e = document.elementFromPoint(window.innerWidth / 2, 4); e && e !== document.body; e = e.parentElement) {
-      if (getComputedStyle(e).position === 'fixed') bottom = Math.max(bottom, e.getBoundingClientRect().bottom);
-    }
+    document.elementsFromPoint(window.innerWidth / 2, 4).forEach(function (e) {
+      for (; e && e !== document.body; e = e.parentElement) {
+        var r = e.getBoundingClientRect();
+        /* 화면을 덮는 공지 팝업 등은 헤더가 아니므로 제외한다. */
+        if (getComputedStyle(e).position === 'fixed' && r.height < window.innerHeight / 2) bottom = Math.max(bottom, r.bottom);
+      }
+    });
     return Math.max(0, bottom);
   }
   function hostTop() { return host.getBoundingClientRect().top + window.pageYOffset; }
