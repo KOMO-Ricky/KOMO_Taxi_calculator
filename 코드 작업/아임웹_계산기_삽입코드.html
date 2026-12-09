@@ -4,7 +4,8 @@
      배너 이미지를 교체해 버튼 위치가 달라지면 .mtp-open 의 left/top/width/height(이미지 대비 %)를 고친다.
      계산기 본체는 calculator.licen.co.kr 을 그대로 불러오므로 계산기 수정 시 이 코드는 바꿀 필요가 없다. -->
 <style>
-.mtp-spot { position: relative; display: inline-block; max-width: 100%; vertical-align: middle; }
+.mtp-spot { position: relative; z-index: 3; display: inline-block; max-width: 100%; vertical-align: middle; }
+.mtp-host > :not(.mtp-spot) { pointer-events: none !important; }
 .mtp-open { position: absolute; left: 12.1%; top: 73.6%; width: 38.1%; height: 12.8%; margin: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; transition: background .15s; -webkit-tap-highlight-color: transparent; }
 .mtp-open::after { content: ""; position: absolute; top: -12px; right: -12px; bottom: -12px; left: -12px; }
 .mtp-open:hover, .mtp-open:active { background: rgba(255, 255, 255, .16); }
@@ -80,6 +81,8 @@ html.mtp-lock, html.mtp-lock body { overflow: hidden !important; }
     link.classList.remove('_fade_link');
     var spot = document.createElement('span');
     spot.className = 'mtp-spot';
+    /* 아임웹 이미지 위젯의 투명 효과층(hover_overlay)이 버튼 클릭을 가로채지 못하게 한다. */
+    img.parentNode.classList.add('mtp-host');
     img.parentNode.insertBefore(spot, img);
     spot.appendChild(img);
     openBtn = document.createElement('button');
