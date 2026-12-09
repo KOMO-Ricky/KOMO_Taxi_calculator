@@ -1,58 +1,108 @@
-<!-- 마이택시플랜 계산기 — 아임웹 코드 위젯에 이 파일 내용 전체를 붙여넣는다. 페이지의 첫 섹션에 둔다.
-     PC: 홈페이지 헤더 아래에 화면 폭 전체로 표시 / 모바일(767px 이하): 전체 화면 + 상단 '홈페이지로' 바
+<!-- 마이택시플랜 계산기 — 아임웹 코드 위젯에 이 파일 내용 전체를 붙여넣는다. 배너 이미지보다 아래 섹션에 둔다.
+     같은 페이지에서 calculator.licen.co.kr 로 링크된 이미지(배너)를 찾아, 이미지 속 버튼 자리에 실제 버튼을 얹는다.
+     버튼을 누르면 계산기가 펼쳐진다. PC는 홈페이지 헤더 아래 전체, 모바일(767px 이하)은 전체 화면.
+     배너 이미지를 교체해 버튼 위치가 달라지면 .mtp-open 의 left/top/width/height(이미지 대비 %)를 고친다.
      계산기 본체는 calculator.licen.co.kr 을 그대로 불러오므로 계산기 수정 시 이 코드는 바꿀 필요가 없다. -->
 <style>
-#mtp-embed, #mtp-embed * { box-sizing: border-box; }
-#mtp-embed { position: relative; width: 100%; height: 720px; background: #131F45; }
-#mtp-embed iframe { display: block; width: 100%; height: 100%; border: 0; }
-#mtp-embed .mtp-bar { display: none; }
-#mtp-embed.mtp-full { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 100000; width: auto !important; height: auto !important; margin: 0 !important; display: flex; flex-direction: column; }
-#mtp-embed.mtp-full .mtp-bar { display: flex; flex: 0 0 44px; align-items: center; padding: 0 16px; background: #fff; border-bottom: 1px solid #D7DCE5; color: #0B173A; font-size: 14px; font-weight: 700; text-decoration: none; }
-#mtp-embed.mtp-full iframe { flex: 1 1 auto; height: auto; min-height: 0; }
+.mtp-spot { position: relative; display: inline-block; max-width: 100%; vertical-align: middle; }
+.mtp-open { position: absolute; left: 12.1%; top: 73.6%; width: 38.1%; height: 12.8%; margin: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; transition: background .15s; -webkit-tap-highlight-color: transparent; }
+.mtp-open::after { content: ""; position: absolute; top: -12px; right: -12px; bottom: -12px; left: -12px; }
+.mtp-open:hover, .mtp-open:active { background: rgba(255, 255, 255, .16); }
+.mtp-open:focus-visible { outline: 3px solid #3B82F6; outline-offset: 3px; }
+#mtp-layer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 990; display: none; flex-direction: column; background: #E9EBF0; }
+#mtp-layer.mtp-on { display: flex; }
+#mtp-layer .mtp-bar { flex: 0 0 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; background: #fff; border-bottom: 1px solid #D7DCE5; color: #0B173A; font-size: 14px; font-weight: 700; }
+#mtp-layer .mtp-close { height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+#mtp-layer iframe { flex: 1 1 auto; display: block; width: 100%; min-height: 0; border: 0; }
 html.mtp-lock, html.mtp-lock body { overflow: hidden !important; }
+@media (max-width: 767px), (max-height: 500px) { #mtp-layer { top: 0 !important; z-index: 100000; } }
 </style>
-<div id="mtp-embed">
-<a class="mtp-bar" href="/">‹&nbsp; 개인택시양수도센터 홈페이지로</a>
+<div id="mtp-layer" role="dialog" aria-label="개인택시 준비자금 계산기">
+<div class="mtp-bar"><span>개인택시 준비자금 계산기</span><button type="button" class="mtp-close">닫기 ✕</button></div>
 <iframe title="마이택시플랜 개인택시 준비자금 계산기"></iframe>
 </div>
 <script>
 (function () {
-  var root = document.documentElement, box = document.getElementById('mtp-embed');
-  if (!box) return;
-  /* 아임웹 편집 화면에서는 전체 화면으로 뜨면 편집이 막히므로 기본 박스로만 표시한다. */
-  var editing = window.top !== window.self || location.pathname.indexOf('/admin') === 0;
-  /* iframe은 DOM에서 옮기면 입력 내용이 날아가므로, 표시 방식은 처음 한 번만 정한다. */
-  var full = !editing && window.matchMedia('(max-width: 767px), (max-height: 500px)').matches;
+  var CALC = 'https://calculator.licen.co.kr/?start=1&utm_source=homepage&utm_medium=referral&utm_campaign=homepage_embed';
+  var root = document.documentElement, layer = document.getElementById('mtp-layer');
+  /* 아임웹 편집 화면에서는 배너를 그대로 편집할 수 있도록 아무것도 하지 않는다. */
+  if (!layer || window.top !== window.self || location.pathname.indexOf('/admin') === 0) return;
+  var frame = layer.querySelector('iframe'), closeBtn = layer.querySelector('.mtp-close');
+  var img, openBtn, isOpen = false, backY = 0;
 
-  function layout() {
-    box.style.margin = '0px';
-    var section = box.closest('.section_wrap');
-    if (section) box.style.marginTop = section.getBoundingClientRect().top - box.getBoundingClientRect().top + 'px';
-    var room = window.innerHeight - box.getBoundingClientRect().top - window.pageYOffset;
-    /* 스크롤바가 두 줄로 보이지 않게 페이지 스크롤을 잠근다. 화면이 낮으면 계산기가 잘리므로 잠그지 않는다. */
-    var lock = room >= 480;
-    if (lock) window.scrollTo(0, 0);
-    root.classList.toggle('mtp-lock', lock);
-    box.style.height = Math.max(480, room) + 'px';
-    box.style.marginLeft = -box.getBoundingClientRect().left + 'px';
-    box.style.width = root.clientWidth + 'px';
+  function toTop(y) { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); }
+
+  function place() {
+    if (!isOpen) return;
+    var header = document.getElementById('doz_header_wrap');
+    layer.style.top = (header ? Math.max(0, header.getBoundingClientRect().bottom) : 0) + 'px';
   }
 
-  if (full) {
-    /* 아임웹 위젯의 등장 애니메이션(transform) 안에서는 position:fixed가 화면 기준으로 잡히지 않는다. */
-    document.body.appendChild(box);
-    box.className = 'mtp-full';
+  function open() {
+    if (isOpen) return;
+    var from = img.getBoundingClientRect();
+    isOpen = true;
+    backY = window.pageYOffset;
+    if (!frame.getAttribute('src')) frame.src = CALC;
+    /* 휴대폰 뒤로가기로 계산기만 닫히게 한다. 브라우저가 보던 위치를 기억하도록 스크롤을 옮기기 전에 기록한다. */
+    history.pushState({ mtp: 1 }, '');
+    /* 페이지 스크롤을 잠가 스크롤바가 두 줄로 보이지 않게 하고, 맨 위로 올려 홈페이지 헤더를 온전히 보이게 한다. */
     root.classList.add('mtp-lock');
-  } else if (!editing) {
-    layout();
-    window.addEventListener('resize', layout);
-    window.addEventListener('load', layout);
-    setTimeout(layout, 1500);
-    /* overflow:hidden은 키보드 포커스 이동에 따른 자동 스크롤까지는 막지 못한다. */
-    window.addEventListener('scroll', function () {
-      if (root.classList.contains('mtp-lock') && window.pageYOffset) window.scrollTo(0, 0);
-    });
+    toTop(0);
+    layer.classList.add('mtp-on');
+    place();
+    if (layer.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var box = layer.getBoundingClientRect(), px = function (n) { return Math.max(0, n) + 'px '; };
+      layer.animate([
+        { clipPath: 'inset(' + px(from.top - box.top) + px(box.right - from.right) + px(box.bottom - from.bottom) + px(from.left - box.left) + 'round 12px)', opacity: .4 },
+        { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 }
+      ], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' });
+    }
+    closeBtn.focus({ preventScroll: true });
   }
-  box.querySelector('iframe').src = 'https://calculator.licen.co.kr/?utm_source=homepage&utm_medium=referral&utm_campaign=homepage_embed';
+
+  function close() {
+    if (!isOpen) return;
+    isOpen = false;
+    layer.classList.remove('mtp-on');
+    root.classList.remove('mtp-lock');
+    toTop(backY);
+    openBtn.focus({ preventScroll: true });
+  }
+
+  function init() {
+    var link = document.querySelector('a[href*="calculator.licen.co.kr"] img');
+    if (openBtn || !link) return;
+    img = link;
+    link = img.closest('a');
+    link.removeAttribute('href');
+    link.removeAttribute('target');
+    link.classList.remove('_fade_link');
+    var spot = document.createElement('span');
+    spot.className = 'mtp-spot';
+    img.parentNode.insertBefore(spot, img);
+    spot.appendChild(img);
+    openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'mtp-open';
+    openBtn.setAttribute('aria-label', '개인택시 준비자금 계산하기');
+    openBtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(); });
+    spot.appendChild(openBtn);
+    /* 아임웹 위젯의 등장 애니메이션(transform) 안에서는 position:fixed가 화면 기준으로 잡히지 않는다. */
+    document.body.appendChild(layer);
+  }
+
+  closeBtn.addEventListener('click', function () {
+    var ours = history.state && history.state.mtp;
+    close();
+    if (ours) history.back();
+  });
+  window.addEventListener('popstate', close);
+  window.addEventListener('resize', place);
+  /* overflow:hidden은 키보드 포커스 이동에 따른 자동 스크롤까지는 막지 못한다. */
+  window.addEventListener('scroll', function () { if (isOpen && window.pageYOffset) { toTop(0); place(); } });
+  init();
+  document.addEventListener('DOMContentLoaded', init);
+  window.addEventListener('load', init);
 })();
 </script>

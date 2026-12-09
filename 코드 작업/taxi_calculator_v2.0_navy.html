@@ -2200,6 +2200,7 @@ function startCalc(){
 
 // 시작
 loadData();
+if(new URLSearchParams(location.search).get('start')==='1')startCalc();   // 홈페이지 배너에서 이미 시작을 누른 경우 커버 생략
 </script>
 </body>
 </html>
