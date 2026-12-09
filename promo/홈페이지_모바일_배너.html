@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<!-- 홈페이지 계산기 페이지의 모바일 배너 원본 (360×450 → 3배로 렌더링).
+     버튼 위치를 바꾸면 코드 작업/아임웹_계산기_삽입코드.html 의 모바일용 .mtp-open 좌표(%)도 함께 고친다. -->
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{width:360px;height:450px;position:relative;overflow:hidden;background:#F0F0F0;color:#1A1A1A;font-family:'Noto Sans KR',sans-serif;word-break:keep-all;}
+.org{position:absolute;left:28px;top:34px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#666;}
+.org img{height:13px;display:block;}
+.brand{position:absolute;left:26px;top:52px;font-family:'Archivo',sans-serif;font-stretch:125%;font-weight:900;font-size:41px;letter-spacing:-.5px;line-height:1.2;color:#F2A500;}
+.name{position:absolute;left:28px;top:106px;display:flex;align-items:center;gap:9px;font-size:15px;font-weight:700;white-space:nowrap;}
+.name i{width:1px;height:13px;background:#BDBDBD;}
+.name span{font-weight:500;color:#444;}
+h1{position:absolute;left:27px;top:151px;font-size:35px;font-weight:900;line-height:1.28;letter-spacing:-1.6px;white-space:nowrap;}
+.sub{position:absolute;left:28px;top:299px;font-size:16px;font-weight:500;line-height:1.5;color:#444;}
+.sub b{font-weight:900;color:#1A1A1A;}
+.btn{position:absolute;left:28px;top:366px;width:304px;height:56px;border-radius:28px;background:linear-gradient(#454545,#1B1B1B 55%);color:#fff;font-size:18px;font-weight:700;letter-spacing:-.4px;display:flex;align-items:center;justify-content:center;gap:10px;}
+</style>
+</head>
+<body>
+<div class="org"><img src="logo/logo_komo.png" alt="KOMO">한국모빌리티연구소</div>
+<div class="brand">MyTaxiPlan</div>
+<div class="name">마이택시플랜<i></i><span>개인택시 준비자금 계산기</span></div>
+<h1>개인택시,<br>대체 얼마가 있어야<br>시작할 수 있을까?</h1>
+<p class="sub">복잡한 개인택시 준비 자금,<br><b>3분만에 확인해 보세요</b></p>
+<div class="btn">개인택시 준비자금 계산하기
+<svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="#FFC21A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6h16M13 1.5 17.5 6 13 10.5"/></svg></div>
+</body>
+</html>
