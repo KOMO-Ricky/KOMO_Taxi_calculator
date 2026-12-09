@@ -511,14 +511,19 @@ body.embed .toast{position:absolute;top:calc((var(--vh,600) / 2 - var(--vt,0)) *
 body.embed.ov .toast{position:fixed;top:50%;}
 body.embed.ov #app,body.embed.ov .cmp-page{top:calc(var(--vt,0) * 1px);width:calc(var(--vw,480) * 1px);margin:0 0 0 calc(var(--vl,0) * 1px);clip-path:inset(max(0px,calc((var(--vc,0) - var(--vt,0)) * 1px)) -30px 0 -30px);}
 body.embed .hd,body.embed #cmpHeader .hd{border-radius:24px;}
-/* 등장 애니메이션이 fill-mode:both로 남아 있으면 브라우저가 그 영역을 별도 그림으로 들고 있어, 홈페이지가 PC에서
-   135%로 확대할 때 흐려진다. 끝나면 풀리게 한다. 그동안 애니메이션에 눌려 있던 항목 hover 이동은 계속 꺼 둔다. */
-body.embed *{animation-fill-mode:backwards!important;}
-body.embed .item:hover{transform:none;}
+/* PC에서는 html에 zoom을 걸어 확대한다(배율은 홈페이지가 k로 알려 준다). vh는 zoom과 함께 커지므로 %를 쓴다. */
+body.embed .modal{max-height:90%;}
 </style>
 </head>
 <body class="cover-open">
-<script>if(window.parent!==window&&new URLSearchParams(location.search).get('embed')==='1')document.body.className='embed';</script>
+<script>
+(function(q,root){
+  if(window.parent===window||q.get('embed')!=='1')return;
+  document.body.className='embed';
+  root.style.overflow='hidden';              // 스크롤은 홈페이지가 맡는다
+  root.style.zoom=+q.get('k')||1;
+})(new URLSearchParams(location.search),document.documentElement);
+</script>
 <!-- ═══ 진입 커버 ═══ -->
 <div class="cover" id="coverPage">
   <div class="cover-ring1"></div>
@@ -2211,8 +2216,11 @@ const EMBED=document.body.classList.contains('embed');
 const embedView={f:0};
 let embedCmpOn=false,embedModalOn=false;
 function embedPost(m){parent.postMessage({mtp:m},'*');}
+// zoom이 걸린 요소의 getBoundingClientRect 단위는 브라우저마다 다르다. body가 항상 화면 폭을 채우는 점을 이용해 화면 px로 맞춘다.
+function embedPx(v){return v*innerWidth/document.body.getBoundingClientRect().width;}
+function embedHeight(){embedPost({type:'height',h:Math.ceil(embedPx(document.body.getBoundingClientRect().height))});}
 function showCfgBox(block){
-  if(EMBED)embedPost({type:'scroll',y:el('cfgBox').getBoundingClientRect().top,h:el('cfgBox').offsetHeight,block});
+  if(EMBED){const r=el('cfgBox').getBoundingClientRect();embedPost({type:'scroll',y:embedPx(r.top),h:embedPx(r.height),block});}
   else el('cfgBox').scrollIntoView({behavior:'smooth',block});
 }
 function embedSync(cmpOn){
@@ -2226,6 +2234,7 @@ if(EMBED){
   addEventListener('message',function(e){
     const v=e.source===parent&&e.data&&e.data.mtpView;if(!v)return;
     embedView.f=+v.f||0;
+    if(+v.k&&+v.k!==+document.documentElement.style.zoom){document.documentElement.style.zoom=v.k;embedHeight();}
     document.documentElement.style.setProperty('--vt',+v.t||0);
     document.documentElement.style.setProperty('--vh',+v.h||0);
     document.documentElement.style.setProperty('--vc',+v.c||0);
@@ -2234,7 +2243,7 @@ if(EMBED){
     if(embedModalOn)embedOverlay();else setTimeout(function(){if(!embedModalOn)document.body.classList.remove('ov');},150);
   });
   addEventListener('resize',embedOverlay);
-  new ResizeObserver(function(){embedPost({type:'height',h:Math.ceil(document.body.getBoundingClientRect().height)});}).observe(document.body);
+  new ResizeObserver(embedHeight).observe(document.body);
   // 페이지를 열기만 한 방문은 이용 시작으로 세지 않고, 처음 조작할 때 기록한다.
   addEventListener('pointerdown',function(){usageStarted=true;trackCalculatorEvent('calculator_start');},{once:true,capture:true});
 }

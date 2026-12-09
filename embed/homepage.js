@@ -3,7 +3,7 @@
  *
  * 계산기(?embed=1)와 주고받는 메시지
  *   계산기 → 홈페이지  {mtp:{type:'height'|'modal'|'compare'|'scroll'|'top', ...}}
- *   홈페이지 → 계산기  {mtpView:{t·l·w:계산기의 화면상 위쪽·왼쪽·폭, h:화면 높이, c:홈페이지 헤더 아래쪽 끝, f:화면 전체로 키운 iframe 높이(아니면 0)}}
+ *   홈페이지 → 계산기  {mtpView:{t·l·w:계산기의 화면상 위쪽·왼쪽·폭, h:화면 높이, c:홈페이지 헤더 아래쪽 끝, f:화면 전체로 키운 iframe 높이(아니면 0), k:확대 배율}}
  *
  * - 평소에는 iframe 높이를 계산기 내용에 맞춰 스크롤바가 하나만 생기고, 아래로 홈페이지 푸터가 이어진다.
  * - 입력창(modal)이 열린 동안에는 iframe을 화면 전체로 키워 일반 팝업처럼 보이게 한다. 계산기 배경은 투명이라 뒤의 홈페이지가 비친다.
@@ -11,17 +11,16 @@
 (function () {
   var ORIGIN = 'https://calculator.licen.co.kr';
   var CALC = ORIGIN + '/?embed=1&utm_source=homepage&utm_medium=referral&utm_campaign=homepage_embed';
-  /* --k: 확대 배율(PC에서 계산기 전체를 키운다. 배율은 여기서만 바꾸면 된다), --h: 계산기가 알려 준 내용 높이 */
+  /* --k: 확대 배율(배율은 여기서만 바꾸면 된다), --h: 계산기가 알려 준 내용 높이.
+   * 확대는 계산기가 자기 화면에 zoom을 걸어 처리한다. iframe에 transform:scale을 쓰면 일부 영역이 흐려진다. */
   var CSS = [
-    '#mytaxiplan{--k:1;--h:1400px;max-width:calc(480px*var(--k));height:calc(var(--h)*var(--k));margin:0 auto 72px;border-radius:calc(24px*var(--k));overflow:hidden;background:#E9EAEE}',
-    '#mytaxiplan iframe{display:block;width:calc(100%/var(--k));height:var(--h);border:0;color-scheme:normal}',
+    '#mytaxiplan{--k:1;--h:calc(1400px*var(--k));max-width:calc(480px*var(--k));height:var(--h);margin:0 auto 72px;border-radius:calc(24px*var(--k));overflow:hidden;background:#E9EAEE}',
+    '#mytaxiplan iframe{display:block;width:100%;height:var(--h);border:0;color-scheme:normal}',
     /* 홈페이지 헤더와 상담 버튼(z-index 99990)까지 덮어야 입력창의 저장 버튼이 가려지지 않는다. */
-    '#mytaxiplan.mtp-modal iframe{position:fixed;top:0;left:0;height:calc(100%/var(--k));z-index:100000}',
+    '#mytaxiplan.mtp-modal iframe{position:fixed;top:0;left:0;height:100%;z-index:100000}',
     'html.mtp-lock{overflow:hidden}',
     /* 세로가 짧은 노트북에서는 입력창이 답답해지지 않게 덜 키운다. */
-    '@media(min-width:768px){#mytaxiplan{--k:1.2}#mytaxiplan iframe{transform:scale(var(--k));transform-origin:0 0}}',
-    /* 배율로 나눈 크기는 소수점이 버려져 화면 끝에 1px 틈이 생기므로 조금 넘치게 잡는다. */
-    '@media(min-width:768px){#mytaxiplan.mtp-modal iframe{width:calc(100%/var(--k) + 1px);height:calc(100%/var(--k) + 1px)}}',
+    '@media(min-width:768px){#mytaxiplan{--k:1.2}}',
     '@media(min-width:768px) and (min-height:750px){#mytaxiplan{--k:1.35}}',
     /* 모바일은 안내 문구와의 간격을 92px → 69px로 줄인다(사용자 요청 25%). */
     '@media(max-width:767px){#mytaxiplan{margin-top:-23px;margin-bottom:40px}}',
@@ -48,7 +47,7 @@
     ticking = false;
     /* 휴대폰 키보드가 올라오면 innerHeight가 달라지므로, 전체 화면 전환 여부는 iframe의 실제 높이(f)로 알린다. */
     var k = zoom(), at = host.getBoundingClientRect(), full = host.classList.contains('mtp-modal') ? frame.getBoundingClientRect().height : 0;
-    frame.contentWindow.postMessage({ mtpView: { f: full / k, t: at.top / k, l: at.left / k, w: at.width / k, h: window.innerHeight / k, c: headBottom / k } }, ORIGIN);
+    frame.contentWindow.postMessage({ mtpView: { k: k, f: full, t: at.top / k, l: at.left / k, w: at.width / k, h: window.innerHeight / k, c: headBottom / k } }, ORIGIN);
   }
   function queueView() { if (!ticking) { ticking = true; requestAnimationFrame(sendView); } }
 
@@ -100,8 +99,8 @@
     } else if (m.type === 'top') {
       jump(hostTop() - headerHeight(), true);
     } else if (m.type === 'scroll') {
-      var k = zoom(), y = hostTop() + m.y * k, head = headerHeight();
-      jump(m.block === 'center' ? y - (window.innerHeight + head - m.h * k) / 2 : y - head - 12, true);
+      var y = hostTop() + m.y, head = headerHeight();
+      jump(m.block === 'center' ? y - (window.innerHeight + head - m.h) / 2 : y - head - 12, true);
     }
   }
 
@@ -113,11 +112,11 @@
     document.head.appendChild(style);
     frame = document.createElement('iframe');
     frame.title = '마이택시플랜 개인택시 준비자금 계산기';
-    frame.src = CALC;
     frame.addEventListener('load', sendView);
     window.addEventListener('message', onMessage);
     window.addEventListener('scroll', queueView, { passive: true });
     window.addEventListener('resize', resetZoom);
+    frame.src = CALC + '&k=' + zoom();
     host.appendChild(frame);
     resetZoom();
   }
