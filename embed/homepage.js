@@ -11,15 +11,20 @@
 (function () {
   var ORIGIN = 'https://calculator.licen.co.kr';
   var CALC = ORIGIN + '/?embed=1&utm_source=homepage&utm_medium=referral&utm_campaign=homepage_embed';
+  /* --k: 확대 배율(PC에서 계산기 전체를 키운다. 배율은 여기서만 바꾸면 된다), --h: 계산기가 알려 준 내용 높이 */
   var CSS = [
-    '#mytaxiplan{max-width:480px;min-height:1400px;margin:0 auto 72px;border-radius:24px;overflow:hidden;background:#E9EAEE}',
-    '#mytaxiplan iframe{display:block;width:100%;height:1400px;border:0;color-scheme:normal}',
+    '#mytaxiplan{--k:1;--h:1400px;max-width:calc(480px*var(--k));height:calc(var(--h)*var(--k));margin:0 auto 72px;border-radius:calc(24px*var(--k));overflow:hidden;background:#E9EAEE}',
+    '#mytaxiplan iframe{display:block;width:calc(100%/var(--k));height:var(--h);border:0;color-scheme:normal}',
     /* 홈페이지 헤더와 상담 버튼(z-index 99990)까지 덮어야 입력창의 저장 버튼이 가려지지 않는다. */
-    '#mytaxiplan.mtp-modal iframe{position:fixed;top:0;left:0;width:100%;height:100%!important;z-index:100000}',
+    '#mytaxiplan.mtp-modal iframe{position:fixed;top:0;left:0;height:calc(100%/var(--k));z-index:100000}',
     'html.mtp-lock{overflow:hidden}',
+    /* 세로가 짧은 노트북에서는 입력창이 답답해지지 않게 덜 키운다. */
+    '@media(min-width:768px){#mytaxiplan{--k:1.2}#mytaxiplan iframe{transform:scale(var(--k));transform-origin:0 0}}',
+    '@media(min-width:768px) and (min-height:750px){#mytaxiplan{--k:1.35}}',
+    /* 모바일은 안내 문구와의 간격을 92px → 69px로 줄인다(사용자 요청 25%). */
+    '@media(max-width:767px){#mytaxiplan{margin-top:-23px;margin-bottom:40px}}',
     /* 홈페이지 좌우 여백 15px 안에 놓되, 화면 폭이 360px보다 좁으면 여백을 줄여 계산기 폭 330px을 확보한다(화면 확대 설정 고객). */
-    '@media(max-width:767px){#mytaxiplan{margin-bottom:40px}}',
-    '@media(max-width:359px){#mytaxiplan{margin:0 max(-15px,calc(50vw - 180px)) 40px}}'
+    '@media(max-width:359px){#mytaxiplan{margin-left:max(-15px,calc(50vw - 180px));margin-right:max(-15px,calc(50vw - 180px))}}'
   ].join('\n');
 
   /* 아임웹 편집 화면에서는 편집을 방해하지 않도록 아무것도 하지 않는다. */
@@ -28,18 +33,27 @@
 
   function jump(y, smooth) { window.scrollTo({ top: Math.max(0, y), left: 0, behavior: smooth ? 'smooth' : 'instant' }); }
 
+  function zoom() { return parseFloat(getComputedStyle(host).getPropertyValue('--k')) || 1; }
+
+  /* 홈페이지가 태블릿 폭(768~1023px)에서 body에 zoom:.85를 걸어 좌표가 어긋난다. 계산기 자리에서는 이를 상쇄한다. */
+  function resetZoom() {
+    host.style.zoom = 1 / (parseFloat(getComputedStyle(document.body).zoom) || 1);
+    queueView();
+  }
+
+  /* 계산기 안쪽 좌표는 확대 전 기준이므로 배율로 나눠 보낸다. */
   function sendView() {
     ticking = false;
     /* 휴대폰 키보드가 올라오면 innerHeight가 달라지므로, 전체 화면 전환 여부는 iframe의 실제 높이(f)로 알린다. */
-    var at = host.getBoundingClientRect(), full = host.classList.contains('mtp-modal') ? frame.getBoundingClientRect().height : 0;
-    frame.contentWindow.postMessage({ mtpView: { f: full, t: at.top, l: at.left, w: at.width, h: window.innerHeight, c: headBottom } }, ORIGIN);
+    var k = zoom(), at = host.getBoundingClientRect(), full = host.classList.contains('mtp-modal') ? frame.getBoundingClientRect().height : 0;
+    frame.contentWindow.postMessage({ mtpView: { f: full / k, t: at.top / k, l: at.left / k, w: at.width / k, h: window.innerHeight / k, c: headBottom / k } }, ORIGIN);
   }
   function queueView() { if (!ticking) { ticking = true; requestAnimationFrame(sendView); } }
 
   /* 스크롤하면 화면 위에 고정되는 홈페이지 헤더만큼 비워 둔다. */
   function headerHeight() {
     var header = document.getElementById('doz_header_wrap');
-    return header ? header.offsetHeight : 0;
+    return header ? header.getBoundingClientRect().height : 0;
   }
   /* 지금 화면에 보이는 헤더의 아래쪽 끝. 스크롤하면 아임웹이 별도의 고정 헤더로 바꾸므로 화면 맨 위에 겹친 요소들에서 찾는다. */
   function visibleHeaderBottom() {
@@ -69,8 +83,7 @@
     if (e.source !== frame.contentWindow || e.origin !== ORIGIN || !e.data || !e.data.mtp) return;
     var m = e.data.mtp;
     if (m.type === 'height' && m.h > 0) {
-      host.style.minHeight = '0';
-      host.style.height = frame.style.height = m.h + 'px';
+      host.style.setProperty('--h', m.h + 'px');
       queueView();
     } else if (m.type === 'modal') {
       if (m.on) { clearTransforms(); headBottom = visibleHeaderBottom(); }
@@ -85,8 +98,8 @@
     } else if (m.type === 'top') {
       jump(hostTop() - headerHeight(), true);
     } else if (m.type === 'scroll') {
-      var y = hostTop() + m.y, head = headerHeight();
-      jump(m.block === 'center' ? y - (window.innerHeight + head - m.h) / 2 : y - head - 12, true);
+      var k = zoom(), y = hostTop() + m.y * k, head = headerHeight();
+      jump(m.block === 'center' ? y - (window.innerHeight + head - m.h * k) / 2 : y - head - 12, true);
     }
   }
 
@@ -102,8 +115,9 @@
     frame.addEventListener('load', sendView);
     window.addEventListener('message', onMessage);
     window.addEventListener('scroll', queueView, { passive: true });
-    window.addEventListener('resize', queueView);
+    window.addEventListener('resize', resetZoom);
     host.appendChild(frame);
+    resetZoom();
   }
 
   init();
