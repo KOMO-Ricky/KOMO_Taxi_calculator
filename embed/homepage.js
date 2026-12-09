@@ -17,7 +17,7 @@
     /* 홈페이지 헤더와 상담 버튼(z-index 99990)까지 덮어야 입력창의 저장 버튼이 가려지지 않는다. */
     '#mytaxiplan.mtp-modal iframe{position:fixed;top:0;left:0;width:100%;height:100%!important;z-index:100000}',
     'html.mtp-lock{overflow:hidden}',
-    '@media(max-width:767px){#mytaxiplan{max-width:none;width:100vw;margin:0 0 0 calc(50% - 50vw);border-radius:0}}'
+    '@media(max-width:767px){#mytaxiplan{max-width:none;width:var(--mtp-w,100vw);margin:0 0 0 calc(50% - var(--mtp-w,100vw) / 2);border-radius:0}}'
   ].join('\n');
 
   /* 아임웹 편집 화면에서는 편집을 방해하지 않도록 아무것도 하지 않는다. */
@@ -32,6 +32,8 @@
     var full = host.classList.contains('mtp-modal') ? frame.getBoundingClientRect().height : 0;
     frame.contentWindow.postMessage({ mtpView: { f: full, t: host.getBoundingClientRect().top, h: window.innerHeight, c: headBottom } }, ORIGIN);
   }
+  /* 100vw에는 스크롤바 폭이 들어 있어 좁은 PC 창에서 가로로 넘친다. */
+  function fitWidth() { host.style.setProperty('--mtp-w', root.clientWidth + 'px'); queueView(); }
   function queueView() { if (!ticking) { ticking = true; requestAnimationFrame(sendView); } }
 
   /* 스크롤하면 화면 위에 고정되는 홈페이지 헤더만큼 비워 둔다. */
@@ -69,7 +71,7 @@
     if (m.type === 'height' && m.h > 0) {
       host.style.minHeight = '0';
       host.style.height = frame.style.height = m.h + 'px';
-      queueView();
+      fitWidth();
     } else if (m.type === 'modal') {
       if (m.on) { clearTransforms(); headBottom = visibleHeaderBottom(); }
       host.classList.toggle('mtp-modal', !!m.on);
@@ -100,8 +102,9 @@
     frame.addEventListener('load', sendView);
     window.addEventListener('message', onMessage);
     window.addEventListener('scroll', queueView, { passive: true });
-    window.addEventListener('resize', queueView);
+    window.addEventListener('resize', fitWidth);
     host.appendChild(frame);
+    fitWidth();
   }
 
   init();
