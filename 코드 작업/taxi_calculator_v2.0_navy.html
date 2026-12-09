@@ -494,9 +494,27 @@ html.scroll-lock{overflow:hidden;}   /* 오버레이(커버/비교표/모달) �
 .ov-ok .ok-ic{font-size:46px;}
 .ov-ok h3{font-size:19px;font-weight:800;margin:12px 0 6px;display:block;text-align:center;}
 .ov-ok p{font-size:13px;color:var(--muted);line-height:1.8;}
+
+/* ===== 홈페이지 삽입 모드 (?embed=1) — 바깥쪽 코드는 embed/homepage.js =====
+   평소(inline): 문서 전체가 홈페이지 본문에 이어지고 스크롤은 홈페이지가 맡는다.
+   입력창이 열린 동안(.ov): 홈페이지가 iframe을 화면 전체로 키운다. 배경은 투명하고,
+   본문을 --vt(홈페이지에서 계산기가 놓인 화면상 위치)만큼 내려 제자리에 있는 것처럼 보이게 하고,
+   --vc(홈페이지 헤더 아래쪽 끝) 위로는 잘라 헤더와 겹치지 않게 한다. */
+.embed-note{display:none;}
+body.embed{background:transparent;min-height:0;}
+body.embed .cover,body.embed .foot2,body.embed .page-intro{display:none;}
+body.embed .embed-note{display:block;padding:18px 16px 24px;font-size:11px;line-height:1.7;color:var(--muted);text-align:center;}
+body.embed .embed-note button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;}
+body.embed .cmp-page{position:relative;inset:auto;background:transparent;overflow:visible;}
+body.embed.cmp-open #app{display:none;}
+body.embed .toast{position:absolute;top:calc((var(--vh,600) / 2 - var(--vt,0)) * 1px);}
+body.embed.ov .toast{position:fixed;top:50%;}
+body.embed.ov #app,body.embed.ov .cmp-page{top:calc(var(--vt,0) * 1px);clip-path:inset(max(0px,calc((var(--vc,0) - var(--vt,0)) * 1px)) -30px 0 -30px);}
+@media(min-width:768px){body.embed .hd{border-radius:24px;}}
 </style>
 </head>
 <body class="cover-open">
+<script>if(window.parent!==window&&new URLSearchParams(location.search).get('embed')==='1')document.body.className='embed';</script>
 <!-- ═══ 진입 커버 ═══ -->
 <div class="cover" id="coverPage">
   <div class="cover-ring1"></div>
@@ -618,7 +636,7 @@ html.scroll-lock{overflow:hidden;}   /* 오버레이(커버/비교표/모달) �
   <button class="compare-btn" id="compareBtn" onclick="openCompare()">구성 비교하기<span class="cbsub" id="compareSub">두 구성을 항목별로 비교합니다</span></button>
 
   <button class="home-btn" onclick="goHomeConfirm()">처음으로 돌아가기</button>
-
+  <div class="embed-note">본 계산기는 서울 기준 예상 금액이며 실제와 차이가 있을 수 있습니다.<br>선택 항목은 서비스 개선을 위한 이용 통계로 기록됩니다. <button type="button" onclick="openUsagePrivacy()">수집 항목·설정</button></div>
 </div>
 
 <div class="foot2" id="mainFoot">
@@ -1181,7 +1199,7 @@ function selectCfg(i){
 }
 function cfgDirectInput(i){
   activeCfg=i;S=CONFIGS[i];renderAll();
-  el('cfgBox').scrollIntoView({behavior:'smooth',block:'start'});
+  showCfgBox('start');
   toast(CFG_NAMES[i]+' · 항목을 눌러 <b>직접 입력</b>하세요',' blue');
 }
 let recoOpen=false;
@@ -1195,7 +1213,7 @@ function cfgApplyReco(i){
   if(!CFG_NAMED[i])CFG_NAMES[i]='추천 구성';
   activeCfg=i;S=CONFIGS[i];
   renderAll();
-  el('cfgBox').scrollIntoView({behavior:'smooth',block:'center'});
+  showCfgBox('center');
   toast(keepLic.licSet?(CFG_NAMES[i]+'에 추천 구성을 적용했습니다'):(CFG_NAMES[i]+'에 추천 구성 적용 · <b>면허 지역</b>을 선택하세요'),' green');
 }
 function renameConfig(i){
@@ -1872,15 +1890,17 @@ function closeCompare(){el('cmpPage').classList.remove('show');syncScrollLock();
 // 오버레이(커버/비교표/모달) 표시 상태에 맞춰 문서 스크롤 잠금 동기화 → 두 번째 스크롤바 방지
 function syncScrollLock(){
   var cmp=el('cmpPage');
+  if(EMBED)embedSync(cmp.classList.contains('show'));
   var lock=document.body.classList.contains('cover-open')
     ||document.body.classList.contains('modal-open')
-    ||(cmp&&cmp.classList.contains('show'));
+    ||(!EMBED&&cmp&&cmp.classList.contains('show'));
   document.documentElement.classList.toggle('scroll-lock',lock);
 }
 function goHome(){
   // 입력한 구성 전체 초기화 후 커버로 복귀
   CONFIGS=[newCfg(),newCfg()];CFG_NAMED=[false,false];CFG_NAMES=['1번 구성','2번 구성'];activeCfg=0;S=CONFIGS[0];renderAll();
   closeCompare();closeModal();
+  if(EMBED){embedPost({type:'top'});return;}        // 삽입 모드에는 커버가 없다
   el('coverPage').classList.remove('hide');
   document.body.classList.add('cover-open');
   el('coverPage').scrollTop=0;
@@ -2182,6 +2202,37 @@ function buildReco(){
     '<div class="reco-note" style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:8px;">※ <b>면허 시세·보험/조합비</b>는 지역별로 달라, 구성 적용 후 <b>지역을 선택</b>하시면 자동 반영됩니다.</div>';
 }
 
+// ── 홈페이지 삽입 모드 (?embed=1) ──
+const EMBED=document.body.classList.contains('embed');
+const embedView={f:0};
+let embedCmpOn=false,embedModalOn=false;
+function embedPost(m){parent.postMessage({mtp:m},'*');}
+function showCfgBox(block){
+  if(EMBED)embedPost({type:'scroll',y:el('cfgBox').getBoundingClientRect().top,h:el('cfgBox').offsetHeight,block});
+  else el('cfgBox').scrollIntoView({behavior:'smooth',block});
+}
+function embedSync(cmpOn){
+  const modalOn=document.body.classList.contains('modal-open');
+  if(modalOn!==embedModalOn){embedModalOn=modalOn;embedPost({type:'modal',on:modalOn});}
+  if(cmpOn!==embedCmpOn){embedCmpOn=cmpOn;document.body.classList.toggle('cmp-open',cmpOn);embedPost({type:'compare',on:cmpOn});}
+}
+// iframe이 실제로 화면 크기가 된 시점에 맞춰 전환해야 본문이 튀지 않는다.
+function embedOverlay(){document.body.classList.toggle('ov',embedModalOn&&embedView.f>0&&Math.abs(innerHeight-embedView.f)<2);}
+if(EMBED){
+  addEventListener('message',function(e){
+    const v=e.source===parent&&e.data&&e.data.mtpView;if(!v)return;
+    embedView.f=+v.f||0;
+    document.documentElement.style.setProperty('--vt',+v.t||0);
+    document.documentElement.style.setProperty('--vh',+v.h||0);
+    document.documentElement.style.setProperty('--vc',+v.c||0);
+    if(embedModalOn)embedOverlay();else setTimeout(function(){if(!embedModalOn)document.body.classList.remove('ov');},150);
+  });
+  addEventListener('resize',embedOverlay);
+  new ResizeObserver(function(){embedPost({type:'height',h:Math.ceil(document.body.getBoundingClientRect().height)});}).observe(document.body);
+  // 페이지를 열기만 한 방문은 이용 시작으로 세지 않고, 처음 조작할 때 기록한다.
+  addEventListener('pointerdown',function(){usageStarted=true;trackCalculatorEvent('calculator_start');},{once:true,capture:true});
+}
+
 // 커버 → 계산기 진입 전환
 function startCalc(){
   usageStarted=true;
@@ -2200,7 +2251,6 @@ function startCalc(){
 
 // 시작
 loadData();
-if(new URLSearchParams(location.search).get('start')==='1')startCalc();   // 홈페이지 배너에서 이미 시작을 누른 경우 커버 생략
 </script>
 </body>
 </html>

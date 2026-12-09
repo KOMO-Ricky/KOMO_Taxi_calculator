@@ -1,129 +1,103 @@
-/* 홈페이지(아임웹) 배너 → 마이택시플랜 계산기
- * 아임웹 코드 위젯에는 이 파일을 부르는 한 줄만 들어 있다. main에 푸시하면 홈페이지에 바로 반영된다.
- * - 같은 페이지에서 calculator.licen.co.kr 로 링크된 이미지(배너)를 찾아, 이미지 속 버튼 자리에 실제 버튼을 얹는다.
- * - 모바일(767px 이하)에서는 세로 배너(promo/banner_mobile.png, 원본 promo/홈페이지_모바일_배너.html)로 바꿔 보여준다.
- * - 버튼을 누르면 홈페이지 헤더 아래 전체에 계산기가 펼쳐진다. 되돌아가기는 브라우저 뒤로가기 또는 홈페이지 메뉴.
- * - 배너를 교체해 버튼 위치가 달라지면 .mtp-open 의 left/top/width/height(이미지 대비 %)를 고친다.
+/* 홈페이지(아임웹) 본문에 마이택시플랜 계산기를 이어 붙인다.
+ * 아임웹 코드 위젯에는 <div id="mytaxiplan"></div> 와 이 파일을 부르는 한 줄만 들어 있다. main에 푸시하면 홈페이지에 바로 반영된다.
+ *
+ * 계산기(?embed=1)와 주고받는 메시지
+ *   계산기 → 홈페이지  {mtp:{type:'height'|'modal'|'compare'|'scroll'|'top', ...}}
+ *   홈페이지 → 계산기  {mtpView:{t:계산기의 화면상 위치, h:화면 높이, c:홈페이지 헤더 아래쪽 끝, f:화면 전체로 키운 iframe 높이(아니면 0)}}
+ *
+ * - 평소에는 iframe 높이를 계산기 내용에 맞춰 스크롤바가 하나만 생기고, 아래로 홈페이지 푸터가 이어진다.
+ * - 입력창(modal)이 열린 동안에는 iframe을 화면 전체로 키워 일반 팝업처럼 보이게 한다. 계산기 배경은 투명이라 뒤의 홈페이지가 비친다.
  */
 (function () {
-  var CALC = 'https://calculator.licen.co.kr/?start=1&utm_source=homepage&utm_medium=referral&utm_campaign=homepage_embed';
-  var MOBILE_BANNER = 'https://calculator.licen.co.kr/promo/banner_mobile.png';
+  var ORIGIN = 'https://calculator.licen.co.kr';
+  var CALC = ORIGIN + '/?embed=1&utm_source=homepage&utm_medium=referral&utm_campaign=homepage_embed';
   var CSS = [
-    '.mtp-spot{position:relative;z-index:3;display:inline-block;max-width:100%;vertical-align:middle}',
-    /* 아임웹 이미지 위젯의 투명 효과층(hover_overlay)이 버튼 클릭을 가로채지 못하게 한다. */
-    '.mtp-host>:not(.mtp-spot){pointer-events:none!important}',
-    '.mtp-open{position:absolute;left:12.1%;top:73.6%;width:38.1%;height:12.8%;margin:0;padding:0;border:0;border-radius:999px;background:transparent;cursor:pointer;transition:background .15s;-webkit-tap-highlight-color:transparent}',
-    '.mtp-open:hover,.mtp-open:active{background:rgba(255,255,255,.16)}',
-    '.mtp-open:focus-visible{outline:3px solid #3B82F6;outline-offset:3px}',
-    '.mtp-m{display:none}',
-    /* 홈페이지 헤더(z-index 1000)와 펼침 메뉴가 계산기 위에 오도록 그보다 낮게 둔다. */
-    '#mtp-layer{position:fixed;top:0;right:0;bottom:0;left:0;z-index:990;display:none;background:#E9EBF0}',
-    '#mtp-layer.mtp-on{display:block}',
-    '#mtp-layer iframe{display:block;width:100%;height:100%;border:0}',
-    'html.mtp-lock,html.mtp-lock body{overflow:hidden!important}',
-    '@media(max-width:767px){',
-    '.mtp-spot{display:block;width:100%;max-width:440px;margin:0 auto}',
-    '.mtp-spot>img:not(.mtp-m){display:none!important}',
-    '.mtp-m{display:block;width:100%;height:auto}',
-    '.mtp-open{left:7.78%;top:81.33%;width:84.44%;height:12.44%}',
-    /* 하단 상담 바가 계산기 입력창의 저장 버튼을 가리지 않게 한다. */
-    'html.mtp-lock #kola-fixed-actions{display:none!important}',
-    '}'
+    '#mytaxiplan{max-width:480px;min-height:700px;margin:0 auto;border-radius:24px;overflow:hidden;background:#E9EAEE}',
+    '#mytaxiplan iframe{display:block;width:100%;height:700px;border:0;color-scheme:normal}',
+    /* 홈페이지 헤더와 상담 버튼(z-index 99990)까지 덮어야 입력창의 저장 버튼이 가려지지 않는다. */
+    '#mytaxiplan.mtp-modal iframe{position:fixed;top:0;left:0;width:100%;height:100%!important;z-index:100000}',
+    'html.mtp-lock{overflow:hidden}',
+    '@media(max-width:767px){#mytaxiplan{max-width:none;width:100vw;margin-left:calc(50% - 50vw);border-radius:0}}'
   ].join('\n');
 
-  /* 아임웹 편집 화면에서는 배너를 그대로 편집할 수 있도록 아무것도 하지 않는다. */
+  /* 아임웹 편집 화면에서는 편집을 방해하지 않도록 아무것도 하지 않는다. */
   if (window.top !== window.self || location.pathname.indexOf('/admin') === 0) return;
-  var root = document.documentElement;
-  var spot, openBtn, layer, frame, isOpen = false, backY = 0;
+  var root = document.documentElement, host, frame, ticking = false, backY = 0, headBottom = 0;
 
-  function jump(y) { window.scrollTo({ top: y, left: 0, behavior: 'instant' }); }
+  function jump(y, smooth) { window.scrollTo({ top: Math.max(0, y), left: 0, behavior: smooth ? 'smooth' : 'instant' }); }
 
-  function place() {
-    if (!isOpen) return;
+  function sendView() {
+    ticking = false;
+    /* 휴대폰 키보드가 올라오면 innerHeight가 달라지므로, 전체 화면 전환 여부는 iframe의 실제 높이(f)로 알린다. */
+    var full = host.classList.contains('mtp-modal') ? frame.getBoundingClientRect().height : 0;
+    frame.contentWindow.postMessage({ mtpView: { f: full, t: host.getBoundingClientRect().top, h: window.innerHeight, c: headBottom } }, ORIGIN);
+  }
+  function queueView() { if (!ticking) { ticking = true; requestAnimationFrame(sendView); } }
+
+  /* 스크롤하면 화면 위에 고정되는 홈페이지 헤더만큼 비워 둔다. */
+  function headerHeight() {
     var header = document.getElementById('doz_header_wrap');
-    layer.style.top = (header ? Math.max(0, header.getBoundingClientRect().bottom) : 0) + 'px';
+    return header ? header.offsetHeight : 0;
   }
-
-  function open() {
-    if (isOpen) return;
-    var from = spot.getBoundingClientRect();
-    isOpen = true;
-    backY = window.pageYOffset;
-    if (!frame.getAttribute('src')) frame.src = CALC;
-    /* 뒤로가기로 배너 화면에 돌아오게 한다. 브라우저가 보던 위치를 기억하도록 스크롤을 옮기기 전에 기록한다. */
-    history.pushState({ mtp: 1 }, '');
-    /* 페이지 스크롤을 잠가 스크롤바가 두 줄로 보이지 않게 하고, 맨 위로 올려 홈페이지 헤더를 온전히 보이게 한다. */
-    root.classList.add('mtp-lock');
-    jump(0);
-    layer.classList.add('mtp-on');
-    place();
-    if (layer.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      var box = layer.getBoundingClientRect(), px = function (n) { return Math.max(0, n) + 'px '; };
-      layer.animate([
-        { clipPath: 'inset(' + px(from.top - box.top) + px(box.right - from.right) + px(box.bottom - from.bottom) + px(from.left - box.left) + 'round 12px)', opacity: .4 },
-        { clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 }
-      ], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' });
+  /* 지금 화면에 보이는 헤더의 아래쪽 끝. 스크롤하면 아임웹이 별도의 고정 헤더로 바꾸므로 화면 맨 위에 있는 요소로 찾는다. */
+  function visibleHeaderBottom() {
+    var header = document.getElementById('doz_header_wrap'), bottom = header ? header.getBoundingClientRect().bottom : 0;
+    for (var e = document.elementFromPoint(window.innerWidth / 2, 4); e && e !== document.body; e = e.parentElement) {
+      if (getComputedStyle(e).position === 'fixed') bottom = Math.max(bottom, e.getBoundingClientRect().bottom);
     }
-    frame.focus({ preventScroll: true });
+    return Math.max(0, bottom);
+  }
+  function hostTop() { return host.getBoundingClientRect().top + window.pageYOffset; }
+
+  /* 조상에 transform이 있으면 position:fixed가 화면 기준으로 잡히지 않는다(아임웹 등장 애니메이션). */
+  function clearTransforms() {
+    for (var e = host.parentElement; e && e !== document.body; e = e.parentElement) {
+      if (getComputedStyle(e).transform !== 'none') {
+        e.style.setProperty('transform', 'none', 'important');
+        e.style.setProperty('animation', 'none', 'important');
+      }
+    }
   }
 
-  function close() {
-    if (!isOpen) return;
-    isOpen = false;
-    layer.classList.remove('mtp-on');
-    root.classList.remove('mtp-lock');
-    jump(backY);
-    openBtn.focus({ preventScroll: true });
+  function onMessage(e) {
+    if (e.source !== frame.contentWindow || e.origin !== ORIGIN || !e.data || !e.data.mtp) return;
+    var m = e.data.mtp;
+    if (m.type === 'height' && m.h > 0) {
+      host.style.minHeight = '0';
+      host.style.height = frame.style.height = m.h + 'px';
+      queueView();
+    } else if (m.type === 'modal') {
+      if (m.on) { clearTransforms(); headBottom = visibleHeaderBottom(); }
+      host.classList.toggle('mtp-modal', !!m.on);
+      /* PC에서 스크롤바를 없애면 화면이 옆으로 밀리므로, 스크롤바가 자리를 차지하지 않는 모바일에서만 잠근다. */
+      root.classList.toggle('mtp-lock', !!m.on && window.innerWidth === root.clientWidth);
+      sendView();
+    } else if (m.type === 'compare') {
+      if (m.on) backY = window.pageYOffset;
+      /* 화면이 바뀐 뒤의 높이가 반영된 다음 이동한다. */
+      setTimeout(function () { jump(m.on ? hostTop() - headerHeight() : backY); }, 60);
+    } else if (m.type === 'top') {
+      jump(hostTop() - headerHeight(), true);
+    } else if (m.type === 'scroll') {
+      var y = hostTop() + m.y, head = headerHeight();
+      jump(m.block === 'center' ? y - (window.innerHeight + head - m.h) / 2 : y - head - 12, true);
+    }
   }
 
   function init() {
-    var img = document.querySelector('a[href*="calculator.licen.co.kr"] img');
-    if (openBtn || !img) return;
-
+    host = document.getElementById('mytaxiplan');
+    if (frame || !host) return;
     var style = document.createElement('style');
     style.textContent = CSS;
     document.head.appendChild(style);
-
-    var link = img.closest('a');
-    link.removeAttribute('href');
-    link.removeAttribute('target');
-    link.classList.remove('_fade_link');
-
-    spot = document.createElement('span');
-    spot.className = 'mtp-spot';
-    img.parentNode.classList.add('mtp-host');
-    img.parentNode.insertBefore(spot, img);
-    spot.appendChild(img);
-
-    /* 아임웹이 원본 이미지 크기를 인라인으로 고정하므로, 세로 배너는 별도 이미지로 둔다. PC에서는 숨겨져 있어 내려받지 않는다. */
-    var mobile = document.createElement('img');
-    mobile.className = 'mtp-m';
-    mobile.loading = 'lazy';
-    mobile.width = 1080;
-    mobile.height = 1350;
-    mobile.alt = '개인택시, 대체 얼마가 있어야 시작할 수 있을까? 3분만에 확인해 보세요';
-    mobile.src = MOBILE_BANNER;
-    spot.appendChild(mobile);
-
-    openBtn = document.createElement('button');
-    openBtn.type = 'button';
-    openBtn.className = 'mtp-open';
-    openBtn.setAttribute('aria-label', '개인택시 준비자금 계산하기');
-    openBtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); open(); });
-    spot.appendChild(openBtn);
-
-    layer = document.createElement('div');
-    layer.id = 'mtp-layer';
     frame = document.createElement('iframe');
     frame.title = '마이택시플랜 개인택시 준비자금 계산기';
-    layer.appendChild(frame);
-    /* 아임웹 위젯의 등장 애니메이션(transform) 안에서는 position:fixed가 화면 기준으로 잡히지 않으므로 body에 둔다. */
-    document.body.appendChild(layer);
-
-    window.addEventListener('popstate', close);
-    window.addEventListener('resize', place);
-    /* overflow:hidden은 키보드 포커스 이동에 따른 자동 스크롤까지는 막지 못한다. */
-    window.addEventListener('scroll', function () { if (isOpen && window.pageYOffset) { jump(0); place(); } });
+    frame.src = CALC;
+    frame.addEventListener('load', sendView);
+    window.addEventListener('message', onMessage);
+    window.addEventListener('scroll', queueView, { passive: true });
+    window.addEventListener('resize', queueView);
+    host.appendChild(frame);
   }
 
   init();
