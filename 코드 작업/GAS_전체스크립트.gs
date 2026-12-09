@@ -1,11 +1,8 @@
 /*  개인택시 준비자금 계산기 — Apps Script (doGet + doPost/솔라피)
- *  ┌ 아래 3개만 본인 값으로 교체 ┐
- *  SOLAPI_API_KEY / SOLAPI_API_SECRET / SOLAPI_SENDER
+ *  솔라피 키·발신번호는 코드에 적지 않는다. 프로젝트 설정 ▸ 스크립트 속성의
+ *  SOLAPI_API_KEY / SOLAPI_API_SECRET / SOLAPI_SENDER 를 읽는다(자격진단과 공용).
  */
 var SS_ID             = '16tTQilanjKsumRLmSHrbeBghgdMNF2p9FjemZq-9Qco'; // 자금계산기 DB
-var SOLAPI_API_KEY    = '여기에_솔라피_API_KEY';        // ← 솔라피 콘솔에서 발급
-var SOLAPI_API_SECRET = '여기에_솔라피_API_SECRET';     // ← 생성 시 1회만 표시됨
-var SOLAPI_SENDER     = '025551234';                   // ← 승인받은 발신번호(숫자만)
 
 
 // ==========================================================================
@@ -399,12 +396,18 @@ function mergeRun_(sh, row, startCol, arr, guard){
 // ==========================================================================
 //  솔라피(Solapi) 발송 함수
 // ==========================================================================
+function solapiProp_(name){
+  var v = PropertiesService.getScriptProperties().getProperty(name);
+  if (!v) throw new Error('스크립트 속성이 비어 있음: ' + name);
+  return v.trim();
+}
+
 function solapiAuthHeader_(){
   var date = new Date().toISOString();
   var salt = Utilities.getUuid().replace(/-/g,'');
-  var raw  = Utilities.computeHmacSha256Signature(date + salt, SOLAPI_API_SECRET);
+  var raw  = Utilities.computeHmacSha256Signature(date + salt, solapiProp_('SOLAPI_API_SECRET'));
   var sig  = raw.map(function(b){ return ('0'+(b & 0xFF).toString(16)).slice(-2); }).join('');
-  return 'HMAC-SHA256 apiKey=' + SOLAPI_API_KEY + ', date=' + date + ', salt=' + salt + ', signature=' + sig;
+  return 'HMAC-SHA256 apiKey=' + solapiProp_('SOLAPI_API_KEY') + ', date=' + date + ', salt=' + salt + ', signature=' + sig;
 }
 
 function solapiUploadImage_(base64){
@@ -422,7 +425,7 @@ function solapiUploadImage_(base64){
 function sendSolapi(to, text, imageBase64, imageName){
   to = String(to || '').replace(/[^0-9]/g, '');
   if (to.length < 10) throw new Error('수신번호 오류');
-  var message = { to: to, from: SOLAPI_SENDER, text: text };
+  var message = { to: to, from: solapiProp_('SOLAPI_SENDER').replace(/[^0-9]/g, ''), text: text };
   if (imageBase64){
     message.type    = 'MMS';
     message.subject = '개인택시 준비자금 견적';

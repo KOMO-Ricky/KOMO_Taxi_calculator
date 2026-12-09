@@ -1,5 +1,8 @@
 # 문자 견적 발송 + DB 저장 — Apps Script(doPost) & 솔라피 연동 가이드
 
+> **2026-12-09 변경:** 솔라피 키·발신번호는 코드에 적지 않습니다. Apps Script **프로젝트 설정 ▸ 스크립트 속성**의
+> `SOLAPI_API_KEY` / `SOLAPI_API_SECRET` / `SOLAPI_SENDER` 값을 읽습니다. 아래의 "파일 맨 위 변수에 넣기" 설명은 예전 방식입니다.
+
 계산기 프런트(`index.html`)는 **자격진단 사이트와 동일한 방식**으로, "문자로 견적 받기 → 신청"을 누르면
 아래 데이터를 **같은 Apps Script 웹앱 URL**로 `no-cors` POST 합니다.
 
