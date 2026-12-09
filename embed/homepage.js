@@ -12,12 +12,12 @@
   var ORIGIN = 'https://calculator.licen.co.kr';
   var CALC = ORIGIN + '/?embed=1&utm_source=homepage&utm_medium=referral&utm_campaign=homepage_embed';
   var CSS = [
-    '#mytaxiplan{max-width:480px;min-height:700px;margin:0 auto;border-radius:24px;overflow:hidden;background:#E9EAEE}',
+    '#mytaxiplan{max-width:480px;min-height:700px;margin:0 auto 72px;border-radius:24px;overflow:hidden;background:#E9EAEE}',
     '#mytaxiplan iframe{display:block;width:100%;height:700px;border:0;color-scheme:normal}',
     /* 홈페이지 헤더와 상담 버튼(z-index 99990)까지 덮어야 입력창의 저장 버튼이 가려지지 않는다. */
     '#mytaxiplan.mtp-modal iframe{position:fixed;top:0;left:0;width:100%;height:100%!important;z-index:100000}',
     'html.mtp-lock{overflow:hidden}',
-    '@media(max-width:767px){#mytaxiplan{max-width:none;width:100vw;margin-left:calc(50% - 50vw);border-radius:0}}'
+    '@media(max-width:767px){#mytaxiplan{max-width:none;width:100vw;margin:0 0 0 calc(50% - 50vw);border-radius:0}}'
   ].join('\n');
 
   /* 아임웹 편집 화면에서는 편집을 방해하지 않도록 아무것도 하지 않는다. */
