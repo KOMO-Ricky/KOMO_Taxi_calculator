@@ -511,6 +511,10 @@ body.embed .toast{position:absolute;top:calc((var(--vh,600) / 2 - var(--vt,0)) *
 body.embed.ov .toast{position:fixed;top:50%;}
 body.embed.ov #app,body.embed.ov .cmp-page{top:calc(var(--vt,0) * 1px);width:calc(var(--vw,480) * 1px);margin:0 0 0 calc(var(--vl,0) * 1px);clip-path:inset(max(0px,calc((var(--vc,0) - var(--vt,0)) * 1px)) -30px 0 -30px);}
 body.embed .hd,body.embed #cmpHeader .hd{border-radius:24px;}
+/* 등장 애니메이션이 fill-mode:both로 남아 있으면 브라우저가 그 영역을 별도 그림으로 들고 있어, 홈페이지가 PC에서
+   135%로 확대할 때 흐려진다. 끝나면 풀리게 한다. 그동안 애니메이션에 눌려 있던 항목 hover 이동은 계속 꺼 둔다. */
+body.embed *{animation-fill-mode:backwards!important;}
+body.embed .item:hover{transform:none;}
 </style>
 </head>
 <body class="cover-open">
