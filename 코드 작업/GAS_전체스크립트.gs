@@ -70,9 +70,9 @@ function doGet(e) {
     loanLimits.push(Number(s.getRange('AI'+r2).getValue())||0);   // 구 AJ
     // 이율: '약 5.9 %' 같은 텍스트 표기 허용 — 표시값에서 숫자 추출 + 원문 전달
     var rD=String(s.getRange('AJ'+r2).getDisplayValue()||'').trim();   // 구 AK
-    var rM=rD.match(/d+(?:.d+)?/);
+    var rM=rD.match(/\d+(?:\.\d+)?/);
     loanRates.push(rM?Number(rM[0]):0);
-    loanRateDisp.push(rD.replace(/s+%/,'%'));
+    loanRateDisp.push(rD.replace(/\s+%/,'%'));
   }
 
   // ── 작업비 항목 동적 읽기: 필수 AA:AB(27,28), 선택 AD:AE:AF(30,31,32) — 행 추가/삭제 자동 반영 ──
