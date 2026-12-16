@@ -30,6 +30,10 @@ cp "코드 작업/taxi_calculator_v2.0_navy.html" preview/index.html
 diff -q index.html preview/index.html   # 동일 확인
 ```
 
+### 홈페이지(아임웹) 계산기
+홈페이지 `/64`의 계산기는 원본 사이트와 별개로 아임웹 코드 위젯 안에 통째로 들어 있다. 계산기를 고쳤다면
+`node "코드 작업/아임웹_빌드.js"` 로 다시 만든 뒤 위젯 코드를 교체하고 게시해야 한다. 자세한 내용은 WORK_LOG.md 2026-12-16 항목.
+
 ### 배포
 - **`main` 브랜치 = 라이브.** 푸시하면 1~2분 뒤 실제 서비스에 반영된다.
 - 작업 브랜치 `claude/repo-setup-existing-files-2n4ao5` 와 `main` **양쪽에 푸시**해 왔다.
