@@ -1,5 +1,8 @@
 /* 홈페이지(아임웹) 본문에 마이택시플랜 계산기를 이어 붙인다.
- * 아임웹 코드 위젯에는 <div id="mytaxiplan"></div> 와 이 파일을 부르는 한 줄만 들어 있다. main에 푸시하면 홈페이지에 바로 반영된다.
+ * 두 가지 방식으로 쓸 수 있다.
+ *   자체 방식  코드 작업/아임웹_빌드.js 가 이 파일과 계산기 전체를 묶어 아임웹 코드 위젯에 넣을 코드를 만든다. 원본 주소가 없어도 돌아간다.
+ *              고친 뒤에는 다시 빌드해 위젯에 넣고 홈페이지를 게시해야 반영된다.
+ *   불러오기   위젯이 이 파일을 주소로 부르면 원본 주소(calculator.licen.co.kr)의 계산기를 보여준다.
  *
  * 계산기(?embed=1)와 주고받는 메시지
  *   계산기 → 홈페이지  {mtp:{type:'height'|'modal'|'compare'|'scroll'|'top', ...}}
@@ -9,8 +12,8 @@
  * - 입력창(modal)이 열린 동안에는 iframe을 화면 전체로 키워 일반 팝업처럼 보이게 한다. 계산기 배경은 투명이라 뒤의 홈페이지가 비친다.
  */
 (function () {
-  var ORIGIN = 'https://calculator.licen.co.kr';
-  var CALC = ORIGIN + '/?embed=1&utm_source=homepage&utm_medium=referral&utm_campaign=homepage_embed';
+  var HTML = window.MTP_HTML;   // 자체 방식일 때 빌드가 넣어 주는 계산기 전체
+  var ORIGIN = HTML ? location.origin : 'https://calculator.licen.co.kr';
   /* --k: 확대 배율(배율은 여기서만 바꾸면 된다), --h: 계산기가 알려 준 내용 높이.
    * 확대는 계산기가 자기 화면에 zoom을 걸어 처리한다. iframe에 transform:scale을 쓰면 일부 영역이 흐려진다. */
   var CSS = [
@@ -104,6 +107,25 @@
     }
   }
 
+  /* 계산기에 넘길 주소 값. 홈페이지 주소에 유입 정보(utm)가 있으면 그대로 이어 주고, 없으면 홈페이지 유입으로 기록한다. */
+  function query() {
+    var q = new URLSearchParams({ embed: 1, k: zoom() }), page = new URLSearchParams(location.search);
+    if (!page.get('utm_source')) { page.set('utm_source', 'homepage'); page.set('utm_medium', 'referral'); page.set('utm_campaign', 'homepage_embed'); }
+    page.forEach(function (v, name) { if (/^utm_|^analytics_debug$/.test(name)) q.set(name, v); });
+    return '?' + q;
+  }
+
+  function load() {
+    if (!HTML) { frame.src = ORIGIN + '/' + query(); host.appendChild(frame); return; }
+    host.appendChild(frame);
+    /* 주소가 홈페이지와 같은 문서로 열어야 방문자 통계 쿠키가 저장된다(srcdoc·blob은 주소가 없어 안 된다). */
+    var win = frame.contentWindow, doc = win.document;
+    doc.open();
+    win.history.replaceState(null, '', location.pathname + query());
+    doc.write(HTML);
+    doc.close();
+  }
+
   function init() {
     host = document.getElementById('mytaxiplan');
     if (frame || !host) return;
@@ -116,12 +138,11 @@
     window.addEventListener('message', onMessage);
     window.addEventListener('scroll', queueView, { passive: true });
     window.addEventListener('resize', resetZoom);
-    frame.src = CALC + '&k=' + zoom();
-    host.appendChild(frame);
+    load();
     resetZoom();
   }
 
-  init();
+  if (document.readyState !== 'loading') init();
   document.addEventListener('DOMContentLoaded', init);
   window.addEventListener('load', init);
 })();
