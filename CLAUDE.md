@@ -100,6 +100,7 @@ promo/        로고·QR·배너 등 홍보 자산
 | `/youtube_evans` | youtube_evans | youtube_evans |
 | `/sms` | sms | sms |
 | `/qr` | qr | qr |
+| 홈페이지 `/64` 안의 계산기 | homepage_embed | referral |
 
 ---
 

@@ -110,7 +110,7 @@
   /* 계산기에 넘길 주소 값. 홈페이지 주소에 유입 정보(utm)가 있으면 그대로 이어 주고, 없으면 홈페이지 유입으로 기록한다. */
   function query() {
     var q = new URLSearchParams({ embed: 1, k: zoom() }), page = new URLSearchParams(location.search);
-    if (!page.get('utm_source')) { page.set('utm_source', 'homepage'); page.set('utm_medium', 'referral'); page.set('utm_campaign', 'homepage_embed'); }
+    if (!page.get('utm_source')) { page.set('utm_source', 'homepage_embed'); page.set('utm_medium', 'referral'); page.set('utm_campaign', 'homepage_embed'); }
     page.forEach(function (v, name) { if (/^utm_|^analytics_debug$/.test(name)) q.set(name, v); });
     return '?' + q;
   }

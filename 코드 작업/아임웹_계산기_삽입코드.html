@@ -255,7 +255,7 @@ TUw9bWYub3V0ZXJIVE1MO30pKCk7CgovLyDsi5zsnpEKbG9hZERhdGEoKTsKPC9zY3JpcHQ+CjwvYm9k
   }
   function query() {
     var q = new URLSearchParams({ embed: 1, k: zoom() }), page = new URLSearchParams(location.search);
-    if (!page.get('utm_source')) { page.set('utm_source', 'homepage'); page.set('utm_medium', 'referral'); page.set('utm_campaign', 'homepage_embed'); }
+    if (!page.get('utm_source')) { page.set('utm_source', 'homepage_embed'); page.set('utm_medium', 'referral'); page.set('utm_campaign', 'homepage_embed'); }
     page.forEach(function (v, name) { if (/^utm_|^analytics_debug$/.test(name)) q.set(name, v); });
     return '?' + q;
   }
