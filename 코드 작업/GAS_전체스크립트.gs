@@ -262,6 +262,7 @@ function doPost(e){
   try{
     var d  = JSON.parse(e.postData.contents);
     if (d.requestType === 'calculator_usage') return saveCalculatorUsage_(d);
+    if (d.requestType === 'sms_request') return qualifySmsPost_(e);   // 자격진단 사이트 문자 신청 → '자격진단 솔라피.gs'
     var ss = SpreadsheetApp.openById(SS_ID);
 
     if (d.requestType === 'calc_feedback'){
